@@ -1,0 +1,17 @@
+
+services:
+  postgres:
+    image: postgres:18
+    container_name: pejedex-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pejedex
+      POSTGRES_USER: pejedex
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pejedex_data:/var/lib/postgresql
+
+volumes:
+  pejedex_data:
