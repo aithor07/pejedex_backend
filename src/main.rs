@@ -17,8 +17,10 @@ async fn main(){
     let config = Config::from_env().expect("Error cargando la configuración");
     //Inicializamos la db o lanzamos error con mensaje
     let db = create_pool(&config.database_url).await.expect("Error conectando con la base de datos");
+    //Inicializar cliente Reqwest
+    let client = reqwest::Client::new();
     //La db debe ser un estado ya que debemos compartirla entre todas las peticiones, hilos (con derive Clone) y evitar abrir conexiones por cada peticion.
-    let state = AppState { db };
+    let state = AppState { db, client };
     //Router con nuestras rutas y funciones usando estado
     let router = Router::new().route(HEALTH_ROUTE, get(health)).with_state(state);
     //Direccion IP
