@@ -143,5 +143,9 @@ Con certificado válido (Let's Encrypt) **no hace falta excepción ATS** en
   ```
 - **Una sola instancia**: el rate limit y la caché L1 son en memoria. Si algún
   día escala a varias réplicas, moverlos a un store compartido (Redis/Postgres).
+- **DNS automático**: un cron horario (`~/pejedex/update-dns.sh`) lee la IP
+  externa de la VM desde el metadata server de GCP y actualiza el registro A
+  de DuckDNS (token en `.env`). cubre el caso de IP efímera tras un
+  stop/start de la instancia. Log: `~/pejedex/dns-update.log`.
 - **Recursos**: idle ~100-200 MB RAM; con 1 GB de RAM añade swap (paso 3) y no
   compiles en la VM.
