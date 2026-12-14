@@ -42,7 +42,6 @@ pejedex_backend/
 │   └── 20261214000003_devices_indexes.sql   # Índice de purga + NOT NULL
 └── src/
     ├── main.rs                         # Arranque: config → pool → migraciones → router → graceful shutdown
-    ├── lib.rs                          # (placeholder de cargo init)
     ├── state.rs                        # AppState: pool, cliente HTTP, caché L1, limitadores, readiness
     ├── maintenance.rs                  # Purga programada de huérfanos (por lotes) y caché
     ├── config/
