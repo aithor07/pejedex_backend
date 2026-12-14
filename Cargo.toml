@@ -2,19 +2,30 @@
 name = "pejedex_backend"
 version = "0.1.0"
 edition = "2024"
+# Es un binario de servicio, no una librería publicada.
+publish = false
 
 [dependencies]
-anyhow = "1.0.105"
 axum = "0.8.9"
-chrono = "0.4"
 dotenvy = "0.15.7"
+jiff = { version = "1.1", default-features = false, features = ["std", "tzdb-bundle-always"] }
+jiff-sqlx = { version = "1", features = ["postgres"] }
+rand = "0.9"
 reqwest = { version = "0.13.5", features = ["json", "query"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
-sqlx = { version = "0.9.1", features = ["runtime-tokio", "postgres", "uuid", "chrono", "migrate", "macros"] }
-thiserror = "2.0.21"
+sha2 = "0.10"
+sqlx = { version = "0.9.1", features = ["runtime-tokio", "postgres", "uuid", "migrate", "macros", "json"] }
 tokio = { version = "1.54.1", features = ["full"] }
-tower-http = { version = "0.7.1", features = ["cors", "trace", "compression-gzip"] }
+tower-http = { version = "0.7.1", features = ["compression-gzip", "timeout"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
-utoipa = "6.0.0"
+uuid = { version = "1", features = ["v4", "serde"] }
+
+[dev-dependencies]
+# `ServiceExt::oneshot` para probar los routers/middleware sin abrir puertos.
+tower = "0.5"
+# `#[serial]` para que los tests de integración con DB real no se pisen
+# entre sí (la purga de huérfanos es global: dos tests en paralelo pueden
+# borrar las filas del otro).
+serial_test = "3"

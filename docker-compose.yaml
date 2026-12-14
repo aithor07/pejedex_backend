@@ -1,4 +1,3 @@
-
 services:
   postgres:
     image: postgres:18
@@ -9,7 +8,8 @@ services:
       POSTGRES_USER: pejedex
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "5432:5432"
+      # Solo loopback: la base de datos no debe ser alcanzable desde la red.
+      - "127.0.0.1:5432:5432"
     volumes:
       - pejedex_data:/var/lib/postgresql
 

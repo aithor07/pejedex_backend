@@ -1,1 +1,11 @@
+pub mod astronomy;
+pub mod dashboard;
+pub mod error;
 pub mod health;
+pub mod marine;
+pub mod rate_limit;
+pub mod register;
+pub mod solunar;
+pub mod tides;
+pub mod time;
+pub mod weather;
