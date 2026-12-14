@@ -29,6 +29,9 @@ services:
     # Sin `ports`: la base de datos no es alcanzable ni desde el host.
 
   backend:
+    # Etiqueta fija: en el servidor se precarga esta imagen (docker load) y
+    # `up` sin --build la reutiliza; en local `build` la regenera.
+    image: pejedex-backend:latest
     build:
       context: .
       dockerfile: Dockerfile
