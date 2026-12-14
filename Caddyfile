@@ -1,0 +1,14 @@
+# Caddy como proxy inverso con HTTPS automático (Let's Encrypt).
+#
+# - `SITE_ADDRESS` es el dominio público que apunta a la IP del servidor
+#   (ej. `pedex.dominio.com`). Con el default `localhost`, Caddy emite un
+#   certificado autofirmado local (útil para probar el stack sin dominio).
+# - El backend se alcanza por el nombre de servicio de la red interna de
+#   compose: el puerto 3000 NUNCA se publica al host.
+# - TLS se termina aquí; el backend sigue hablando HTTP interno.
+# - `reverse_proxy` añade `X-Forwarded-For` con la IP real del cliente, que
+#   es lo que el backend usa con `TRUST_PROXY=true` para el rate limit.
+
+{$SITE_ADDRESS:localhost} {
+	reverse_proxy backend:3000
+}

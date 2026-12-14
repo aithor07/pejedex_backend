@@ -27,7 +27,12 @@ Además, el backend **cachea la respuesta en Postgres**: solo vuelve a llamar a 
 ```
 pejedex_backend/
 ├── Cargo.toml                          # Dependencias (sqlx con feature json)
-├── docker-compose.yaml                 # Postgres 18: contenedor `pejedex-db`
+├── docker-compose.yaml                 # Postgres 18 dev: contenedor `pejedex-db` (loopback)
+├── compose.prod.yaml                   # Stack de producción: Postgres + backend + Caddy
+├── Dockerfile                          # Imagen multi-stage, usuario no-root
+├── .dockerignore                       # Contexto mínimo de build
+├── Caddyfile                           # Proxy inverso con HTTPS automático
+├── DEPLOY.md                           # Guía de despliegue (Oracle Always Free)
 ├── .env                                # DB_PASSWORD, SERVER_HOST, SERVER_PORT, DATABASE_URL, ADMIN_TOKEN, TRUST_PROXY
 ├── migrations/
 │   ├── 20261213000000_dashboard_cache.sql   # Tabla de caché del panel
@@ -446,8 +451,14 @@ La identidad es el `deviceId` que aporta la app, así que el resultado depende d
 | Reinstala **conservando el mismo `deviceId`** | El upsert toca la misma fila: el token rota pero `revoked` sigue `TRUE` → el dispositivo queda **bloqueado para siempre** (intención: un dispositivo revocado no vuelve solo). |
 | Reinstala con un **`deviceId` nuevo** | Fila nueva con `revoked = FALSE` → funciona. La fila revocado vieja sobrevive hasta acumular >30 días de inactividad (entonces se purga). |
 
-Es una limitación inherente de la identidad por device-ID. **Mitigación (pendiente en la app)**: persistir el UUID en almacenamiento que sobreviva a la desinstalación (Keychain en iOS / almacenamiento compartido en Android) para que la reinstalación conserve el mismo `deviceId`.
+Es una limitación inherente de la identidad por device-ID. **Mitigación (implementada en la app)**: el UUID se persiste en SecureStore (Keychain en iOS, que sobrevive a la reinstalación), de modo que reinstalar conserva el mismo `deviceId`. Ver decisión C4 (riesgo de rotación anónima aceptado) en el historial de commits.
 
-### TLS en producción (pendiente)
+### TLS y contenedización en producción
 
-El backend habla HTTP interno; el TLS termina en un **reverse proxy** (Caddy recomendado) con certificado **Let's Encrypt** vía subdominio gratuito **DuckDNS**. El backend no necesita cambios: solo se expone a través del proxy.
+El backend habla HTTP interno; el TLS termina en un **reverse proxy** (Caddy con
+certificados automáticos de Let's Encrypt) que es la única superficie pública
+(80/443). La imagen es multi-stage con usuario **no-root**, y el stack de
+producción (`compose.prod.yaml`) no publica el 3000 ni el 5432.
+
+Guía completa paso a paso en **`DEPLOY.md`** (Oracle Cloud Always Free, DNS,
+`.env` de producción, build de la app en macOS con `EXPO_PUBLIC_BACKEND_URL`).

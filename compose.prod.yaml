@@ -1,0 +1,72 @@
+# Stack de producción: Postgres (solo red interna) + backend (solo red
+# interna) + Caddy (única superficie pública: 80/443, HTTPS automático).
+#
+# Uso:  docker compose -f compose.prod.yaml up -d --build
+# Variables esperadas en .env (las interpola compose automáticamente):
+#   DB_PASSWORD   contraseña de Postgres
+#   ADMIN_TOKEN   opcional; si falta, /admin/* no se monta (404)
+#   SITE_ADDRESS  dominio público para el certificado (default: localhost)
+#
+# El backend NO publica puertos: solo Caddy escucha 80/443.
+
+services:
+  postgres:
+    image: postgres:18
+    container_name: pejedex-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pejedex
+      POSTGRES_USER: pejedex
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pejedex_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pejedex -d pejedex"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    # Sin `ports`: la base de datos no es alcanzable ni desde el host.
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pejedex-backend
+    restart: unless-stopped
+    environment:
+      # Dentro del contenedor se escucha en todas las interfaces de la red
+      # interna de compose; nunca se publica al host.
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: "3000"
+      DATABASE_URL: postgres://pejedex:${DB_PASSWORD}@postgres:5432/pejedex
+      # Detrás de Caddy (proxy único que añade X-Forwarded-For): el rate
+      # limit puede fiarse de la cabecera. Fail-closed si falta.
+      TRUST_PROXY: "true"
+      RUST_LOG: info
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # `expose` solo en la red interna de compose; no hay `ports`.
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: pejedex-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+
+volumes:
+  pejedex_data:
+  caddy_data:
+  caddy_config:

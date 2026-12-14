@@ -1,0 +1,12 @@
+# Contexto mínimo de build: solo lo que el compilador necesita.
+target
+.env
+.env.*
+.git
+.gitignore
+README.md
+deny.toml
+docker-compose.yaml
+compose.prod.yaml
+Caddyfile
+DEPLOY.md
